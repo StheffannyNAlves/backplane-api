@@ -38,7 +38,7 @@ erDiagram
 
     solicitacoes ||--o| detalhes_material : "especializa (0..1)"
     solicitacoes ||--o| detalhes_impressao_3d : "especializa (0..1)"
-    membros ||--o{ detalhes_impressao_3d : "opera (opcional)"
+    membros |o--o{ detalhes_impressao_3d : "opera (opcional)"
 
     capitulos ||--o{ auditoria_eventos : "audita"
     membros ||--o{ auditoria_eventos : "executa acao"
@@ -149,13 +149,13 @@ erDiagram
 | 1 | `capitulos` | Cadastro dos grupos estudantis (`RAS`, `IES` e futuros). | Nome, sigla única, status `ativo` e data de criação. | `1:N` com `membros_capitulo`, `projetos`, `solicitacoes` e `auditoria_eventos`. |
 | 2 | `membros` | Identidade única da pessoa no sistema. | Nome, e-mail único, hash de credenciais e data de criação. | `1:N` com `membros_capitulo`; referenciada como líder, autor, solicitante, operador 3D e ator. |
 | 3 | `membros_capitulo` | Vínculo `N:N` entre pessoa e capítulo. | `capitulo_id`, `membro_id` (par único) e status `ativo` (sem datas de vigência). | Pertence a `capitulos` e `membros`; `1:N` com `membros_capitulo_papeis`. |
-| 4 | `membros_capitulo_papeis` | Lista de papéis RBAC atribuídos ao vínculo. | `membro_capitulo_id` e `papel` (`DIRETORIA`, `LIDER_PROJETO`, `OPERADOR_3D`, `MEMBRO`), sem repetição do mesmo papel no mesmo vínculo. | `N:1` com `membros_capitulo`. |
+| 4 | `membros_capitulo_papeis` | Lista de papéis RBAC atribuídos ao vínculo. | `membro_capitulo_id` e `papel` (`DIRETORIA`, `LIDER_PROJETO`, `OPERADOR_3D`, `MEMBRO`), com ao menos um papel por vínculo ativo e sem repetição do mesmo papel no mesmo vínculo. | `N:1` com `membros_capitulo`. |
 | 5 | `projetos` | Projetos pertencentes a um único capítulo. | `capitulo_id`, `lider_id` (membro ativo do mesmo capítulo), nome, descrição, `status` (`ATIVO`, `ENCERRADO`) e timestamps. | `N:1` com `capitulos` e `membros`; `1:N` com `relatos_progresso` e `solicitacoes`. |
 | 6 | `relatos_progresso` | Série temporal de check-ins semanais por projeto. | `projeto_id`, `autor_id`, `saude` (`NO_PRAZO`, `ATENCAO`, `BLOQUEADO`), `resumo_entregas`, `impedimentos`, `proximas_metas`, `link_evidencia` (opcional) e `registrado_em`. | `N:1` com `projetos` e `membros`. |
 | 7 | `solicitacoes` | Supertipo das demandas físicas dos projetos. | `capitulo_id`, `projeto_id` (do mesmo capítulo), `solicitante_id`, `tipo` (`MATERIAL`, `IMPRESSAO_3D`), `prioridade`, `status` e timestamps. Não possui `responsavel_id`. | `N:1` com `capitulos`, `projetos` e `membros`; especialização `1 : 0..1` com cada subtipo. |
 | 8 | `detalhes_material` | Atributos específicos de falta de material. | Identificada pela própria solicitação; `nome_item`, `quantidade` (estritamente positiva), `custo_unitario_estimado` (não negativo) e `link_referencia`. | `0..1 : 1` com `solicitacoes` (apenas para tipo `MATERIAL`). |
 | 9 | `detalhes_impressao_3d` | Atributos específicos da fila de impressão 3D. | Identificada pela própria solicitação; `responsavel_id` (opcional enquanto livre na fila; membro ativo do mesmo capítulo), `link_stl`, `tipo_filamento` (`PLA`, `PETG`, `ABS`, `TPU`), `peso_estimado_g` e `tempo_estimado_min`. | `0..1 : 1` com `solicitacoes` (apenas para tipo `IMPRESSAO_3D`); `N:1` opcional com `membros`. |
-| 10 | `auditoria_eventos` | Log imutável das ações críticas de negócio. | `capitulo_id`, `ator_id`, `entidade_alvo`, `entidade_alvo_id`, `acao`, `estado_anterior`, `novo_estado` e `ocorrido_em`. Sem edição nem exclusão. | `N:1` com `capitulos` e `membros`. |
+| 10 | `auditoria_eventos` | Log imutável das ações críticas de negócio. | `capitulo_id`, `ator_id`, `entidade_alvo`, `entidade_alvo_id`, `acao`, `estado_anterior` (opcional em eventos de criação), `novo_estado` e `ocorrido_em`. Sem edição nem exclusão. | `N:1` com `capitulos` e `membros`. |
 
 ---
 
@@ -175,5 +175,6 @@ Os itens abaixo precisam ser decididos antes de desenhar o modelo lógico final 
 1. **Desafio do [ADR-001](adr/ADR-001-isolamento-e-especializacao.md) (em estudo):** definir como garantir, diretamente nas restrições do PostgreSQL, que uma solicitação marcada como `MATERIAL` nunca seja referenciada por `detalhes_impressao_3d` e vice-versa (sem depender apenas da camada Java nem recorrer a triggers complexas).
 2. **Consistência de capítulo entre referências:** definir como reforçar no modelo lógico que `projeto_id` em `solicitacoes`, `lider_id` em `projetos`, `solicitante_id` em `solicitacoes` e `responsavel_id` em `detalhes_impressao_3d` pertençam ao mesmo capítulo da operação (impedindo cruzamento acidental entre capítulos mesmo em caso de bug na aplicação).
 3. **Estratégia de concorrência na fila 3D:** escolher o mecanismo para prevenir *race conditions* e *lost updates* na reserva, início e cancelamento concorrentes (comparando *lock pessimista* e *controle otimista* com retorno `409 Conflict`).
-4. **Obrigatoriedade de vínculo de papéis:** definir se todo `membros_capitulo` ativo deve possuir ao menos um papel (ex.: `MEMBRO`) e como garantir isso na camada de serviço e/ou transação.
+4. **Garantia de vínculo com ao menos um papel:** a regra conceitual já está fechada (todo `membros_capitulo` ativo possui ao menos um papel, como `MEMBRO`, alinhado ao relacionamento `1..N` do diagrama). Falta definir **como impor** essa garantia no modelo lógico e na transação de serviço, impedindo também a remoção do último papel de um vínculo ativo.
 5. **Regras de unicidade e indexação:** detalhar quais campos de negócio (além das chaves naturais como e-mail e sigla) exigem restrição de unicidade e quais índices atenderão ao Painel Consolidado e à fila 3D.
+6. **Obrigatoriedade de atributos descritivos e estimados:** fechar, na passagem MER → DER, quais campos são obrigatórios e quais aceitam valor vazio (`descricao` em `projetos`, `impedimentos` e `proximas_metas` em `relatos_progresso`, `link_referencia` e `custo_unitario_estimado` em `detalhes_material`, `peso_estimado_g` e `tempo_estimado_min` em `detalhes_impressao_3d`).

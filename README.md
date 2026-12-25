@@ -30,6 +30,8 @@ Para preservar a qualidade da entrega e o foco nos fundamentos de Engenharia de 
 
 ## Índice da Documentação
 
+> **Fonte vigente:** os documentos Markdown em `docs/` representam a versão atual consolidada da Fase 1 e sobrescrevem os pontos evoluídos do PDF inicial (como evolução de 9 para 10 entidades, remoção de vigência em `membros_capitulo`, movimentação de `responsavel_id` para `detalhes_impressao_3d` e padronização de `CANCELADA`).
+
 - [Especificação Técnica e Arquitetura — Backplane (v1) (PDF)](docs/Especifica%C3%A7%C3%A3o%20T%C3%A9cnica%20e%20Arquitetura%20%E2%80%94%20Backplane%20(v1).pdf) — documento base de entrada da Fase 1.
 - [01 — Regras de Domínio](docs/01-regras-de-dominio.md) — multi-capítulo, matriz RBAC, máquinas de estado, relatos semanais, Painel Consolidado, segurança e auditoria.
 - [02 — Modelo Conceitual (MER)](docs/02-modelo-conceitual-mer.md) — diagrama ER conceitual das 10 entidades, catálogo, decisões de normalização e pendências para o DER.

@@ -10,7 +10,7 @@ Este documento consolida as regras de negócio, permissões, máquinas de estado
 
 - **Isolamento lógico estrito:** cada capítulo (`RAS`, `IES` e futuros) enxerga e opera exclusivamente seus próprios projetos, relatos, solicitações e eventos de auditoria. Não há compartilhamento de fila de impressão 3D nem de estoque de materiais entre capítulos na v1.
 - **Regras independentes do nome do capítulo:** nenhuma regra de negócio pode depender do nome de um capítulo específico (por exemplo, regras condicionais para "IES" ou "RAS"). Diferenças de organização interna são refletidas pela atribuição de papéis em cada capítulo.
-- **Múltiplos capítulos e múltiplos papéis:** uma mesma pessoa (`membros`) pode participar de vários capítulos simultaneamente com papéis distintos e também **acumular múltiplos papéis dentro do mesmo capítulo** (por exemplo, ser `LIDER_PROJETO` e `OPERADOR_3D` no mesmo capítulo).
+- **Múltiplos capítulos e múltiplos papéis:** uma mesma pessoa (`membros`) pode participar de vários capítulos simultaneamente com papéis distintos e também **acumular múltiplos papéis dentro do mesmo capítulo** (por exemplo, ser `LIDER_PROJETO` e `OPERADOR_3D` no mesmo capítulo). Todo vínculo ativo em `membros_capitulo` deve possuir **ao menos um papel atribuído** (ao menos `MEMBRO`).
 - **Vínculo simplificado (sem vigência por datas):** `membros_capitulo` armazena apenas o vínculo entre pessoa e capítulo e o status `ativo`. Não há colunas de data de início/fim de mandato na v1, evitando contradição entre vigência expirada e status ativo; o histórico de mudanças fica registrado em `auditoria_eventos`.
 - **Escopo de `LIDER_PROJETO`:** o papel `LIDER_PROJETO` concede autonomia sobre **todos os projetos do capítulo**. A referência ao líder responsável em `projetos` indica quem responde por aquele projeto na operação, mas não restringe outros membros com papel `LIDER_PROJETO` no mesmo capítulo.
 - **Capítulos sem operação 3D ativa:** se um capítulo ainda não tiver demandas de impressão 3D (caso atual do IES), ninguém precisa receber o papel `OPERADOR_3D` até que a operação comece.
@@ -31,7 +31,7 @@ Toda autorização é avaliada em tempo real no contexto do par **(membro, capí
 | Registrar `relatos_progresso` (check-in semanal) | Sim | Sim | Não | Não |
 | Abrir solicitações (`MATERIAL` e `IMPRESSAO_3D`) | Sim | Sim | Sim | Sim |
 | Avançar status de `MATERIAL` (`APROVADO`, `COMPRADO`, `ENTREGUE`) | Sim | Não | Não | Não |
-| Reservar peça `NA_FILA`, iniciar `IMPRIMINDO`, concluir `CONCLUIDA` ou marcar `FALHOU` | Sim (exceções) | Não | Sim | Não |
+| Reservar peça `NA_FILA`, iniciar `IMPRIMINDO`, concluir `CONCLUIDA` ou marcar `FALHOU` | Sim | Não | Sim | Não |
 | Liberar reserva `NA_FILA` ou reatribuir operador 3D | Sim | Não | Apenas própria reserva (liberar) | Não |
 | Devolver `FALHOU → NA_FILA` (limpando operador) | Sim | Sim | Sim | Não |
 | Cancelar `SOLICITADO`, `NA_FILA` ou `FALHOU` | Sim | Sim | Sim (apenas `IMPRESSAO_3D`) | Apenas as próprias |
@@ -39,6 +39,8 @@ Toda autorização é avaliada em tempo real no contexto do par **(membro, capí
 | Cancelar `COMPRADO` (`MATERIAL`) | Sim | Não | Não | Não |
 | Cancelar `IMPRIMINDO` (`IMPRESSAO_3D`) | Sim | Não | Apenas se for o operador atribuído | Não |
 | Cancelar estado terminal (`ENTREGUE`, `CONCLUIDA`, `CANCELADA`) | Não | Não | Não | Não |
+
+> **Nota sobre a `DIRETORIA` na fila 3D:** a permissão é binária no sistema — a `DIRETORIA` está habilitada a operar a fila 3D para intervir na ausência do operador, sem regra subjetiva de "exceção" no backend. Toda ação fica integralmente registrada em `auditoria_eventos`.
 
 ---
 
