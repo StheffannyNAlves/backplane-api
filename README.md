@@ -34,3 +34,4 @@ Para preservar a qualidade da entrega e o foco nos fundamentos de Engenharia de 
 - [01 — Regras de Domínio](docs/01-regras-de-dominio.md) — multi-capítulo, matriz RBAC, máquinas de estado, relatos semanais, Painel Consolidado, segurança e auditoria.
 - [02 — Modelo Conceitual (MER)](docs/02-modelo-conceitual-mer.md) — diagrama ER conceitual das 10 entidades, catálogo, decisões de normalização e pendências para o DER.
 - [ADR-001 — Isolamento por Capítulo e Especialização Relacional](docs/adr/ADR-001-isolamento-e-especializacao.md) — decisões arquiteturais e desafio técnico de integridade em aberto (em estudo).
+- [ADR-002 — Stack, Arquitetura em Camadas e Segurança da API](docs/adr/ADR-002-stack-camadas-e-seguranca.md) — escolha de Spring Boot "magro" (sem JPA), camadas, autenticação com JWT enxuto, contexto por rota e estratégia de HTTPS/escala.
